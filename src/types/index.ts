@@ -3,6 +3,9 @@ export interface SimulationState {
   currentHour: number;
   maxHours: number;
   speed: number;
+  spreadRate: number;
+  windEffect: number;
+  terrainInfluence: number;
 }
 
 export interface WeatherData {

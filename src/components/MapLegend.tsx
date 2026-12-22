@@ -69,7 +69,7 @@ const MapLegend: React.FC<MapLegendProps> = ({ activeLayer, onClose }) => {
       {activeLayer === 'prediction' && (
         <div className="mt-3 pt-3 border-t border-gray-200">
           <p className="text-xs text-gray-500">
-            Prediction based on U-NET model with 30m resolution
+            Simulated probabilities, no trained model
           </p>
         </div>
       )}

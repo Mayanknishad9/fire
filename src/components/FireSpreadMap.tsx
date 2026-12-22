@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { SimulationState, WeatherData, ModelConfig } from '../types';
-import { FirePredictionModel } from '../utils/fireModel';
+import { FirePredictionModel, seededRandom } from '../utils/fireModel';
 
 interface FireSpreadMapProps {
   simulationState: SimulationState;
@@ -35,10 +35,10 @@ const FireSpreadMap: React.FC<FireSpreadMapProps> = ({
 
   // Update fire spread simulation
   useEffect(() => {
-    if (simulationState.isRunning && currentPrediction.length > 0) {
+    if (currentPrediction.length > 0) {
       updateFireSpread();
     }
-  }, [simulationState.currentHour, simulationState.isRunning]);
+  }, [simulationState.currentHour, simulationState.spreadRate, simulationState.windEffect, simulationState.terrainInfluence, weatherData, currentPrediction]);
 
   const generatePrediction = async () => {
     setIsGenerating(true);
@@ -70,11 +70,8 @@ const FireSpreadMap: React.FC<FireSpreadMapProps> = ({
   const updateFireSpread = () => {
     if (currentPrediction.length === 0) return;
 
-    // Find highest risk area as fire origin
-    const highRiskAreas = currentPrediction.filter(p => p.risk === 'high');
-    if (highRiskAreas.length === 0) return;
-
-    const fireOrigin = highRiskAreas[0];
+    // The most probable cell is the fire origin, even when no cell is high risk
+    const fireOrigin = currentPrediction.reduce((a, b) => (b.probability > a.probability ? b : a));
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -83,7 +80,8 @@ const FireSpreadMap: React.FC<FireSpreadMapProps> = ({
       weatherData,
       simulationState.currentHour,
       canvas.width,
-      canvas.height
+      canvas.height,
+      simulationState
     );
 
     setFireSpreadData(spreadData);
@@ -112,16 +110,17 @@ const FireSpreadMap: React.FC<FireSpreadMapProps> = ({
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, width, height);
 
-      // Add terrain texture
+      // Add terrain texture (seeded so it does not flicker between frames)
+      const random = seededRandom(2);
       ctx.globalAlpha = 0.1;
       for (let i = 0; i < 200; i++) {
         ctx.beginPath();
         ctx.strokeStyle = '#000000';
         ctx.lineWidth = 1;
-        const x1 = Math.random() * width;
-        const y1 = Math.random() * height;
-        const x2 = x1 + (Math.random() - 0.5) * 50;
-        const y2 = y1 + (Math.random() - 0.5) * 50;
+        const x1 = random() * width;
+        const y1 = random() * height;
+        const x2 = x1 + (random() - 0.5) * 50;
+        const y2 = y1 + (random() - 0.5) * 50;
         ctx.moveTo(x1, y1);
         ctx.lineTo(x2, y2);
         ctx.stroke();
@@ -178,7 +177,7 @@ const FireSpreadMap: React.FC<FireSpreadMapProps> = ({
       }
 
       // Render active fire spread during simulation
-      if (simulationState.isRunning && fireSpreadData.length > 0) {
+      if (simulationState.currentHour > 0 && fireSpreadData.length > 0) {
         fireSpreadData.forEach(point => {
           const intensity = point.intensity;
           if (intensity > 0.1) {
@@ -219,7 +218,7 @@ const FireSpreadMap: React.FC<FireSpreadMapProps> = ({
       if (activeLayer === 'weather' || simulationState.isRunning) {
         const windX = width - 80;
         const windY = 80;
-        const windAngle = (weatherData.windDirection * Math.PI) / 180;
+        const windAngle = ((weatherData.windDirection - 90) * Math.PI) / 180;
         const windLength = Math.max(20, (weatherData.windSpeed / 100) * 60);
 
         // Wind arrow
@@ -287,7 +286,10 @@ const FireSpreadMap: React.FC<FireSpreadMapProps> = ({
       width={800}
       height={600}
       className="w-full h-full object-cover cursor-crosshair"
-      style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }}
+      style={{
+        background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+        transform: `scale(${1 + (zoom - 8) / 8})`
+      }}
     />
   );
 };

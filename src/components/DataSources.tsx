@@ -156,10 +156,10 @@ const DataSources: React.FC = () => {
         <div className="bg-green-50 border border-green-200 rounded-lg p-3">
           <div className="flex items-center space-x-2">
             <Wifi className="h-4 w-4 text-green-500" />
-            <span className="text-sm font-medium text-green-700">All Systems Operational</span>
+            <span className="text-sm font-medium text-green-700">Demo status</span>
           </div>
           <p className="text-xs text-green-600 mt-1">
-            7/8 data sources connected and streaming
+            {dataSources.filter(s => s.status === 'connected').length}/{dataSources.length} data sources connected (sample data)
           </p>
         </div>
       </div>

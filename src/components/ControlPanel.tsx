@@ -222,7 +222,7 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
             />
             <div className="flex justify-between text-xs text-gray-500 mt-1">
               <span>N (0°)</span>
-              <span>S (180°)</span>
+              <span>N (360°)</span>
             </div>
           </div>
 

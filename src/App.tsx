@@ -12,7 +12,10 @@ function App() {
     isRunning: false,
     currentHour: 0,
     maxHours: 12,
-    speed: 1
+    speed: 1,
+    spreadRate: 1,
+    windEffect: 50,
+    terrainInfluence: 30
   });
 
   const [weatherData, setWeatherData] = useState<WeatherData>({
@@ -34,7 +37,7 @@ function App() {
 
   // Auto-advance simulation time
   useEffect(() => {
-    let interval: NodeJS.Timeout;
+    let interval: ReturnType<typeof setInterval>;
     
     if (simulationState.isRunning && simulationState.currentHour < simulationState.maxHours) {
       interval = setInterval(() => {
