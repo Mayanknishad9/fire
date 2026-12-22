@@ -31,4 +31,4 @@ npm run dev
 
 ## Author
 
-Mayank Nishad ([@Mayanknishad9](https://github.com/Mayanknishad9))
+Mayank Nishad ([@Mayanknishad9](https://github.com/Mayanknishad9)) | Software Engineering Expert @ xAI
