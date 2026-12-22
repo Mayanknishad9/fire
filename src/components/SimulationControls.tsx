@@ -14,7 +14,9 @@ const SimulationControls: React.FC<SimulationControlsProps> = ({
   const toggleSimulation = () => {
     setSimulationState({
       ...simulationState,
-      isRunning: !simulationState.isRunning
+      isRunning: !simulationState.isRunning,
+      // Start after a finished run replays from hour 0
+      currentHour: simulationState.currentHour >= simulationState.maxHours ? 0 : simulationState.currentHour
     });
   };
 
@@ -174,7 +176,8 @@ const SimulationControls: React.FC<SimulationControlsProps> = ({
               min="0.1"
               max="2.0"
               step="0.1"
-              defaultValue="1.0"
+              value={simulationState.spreadRate}
+              onChange={(e) => setSimulationState({ ...simulationState, spreadRate: Number(e.target.value) })}
               className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
             />
           </div>
@@ -186,7 +189,8 @@ const SimulationControls: React.FC<SimulationControlsProps> = ({
               type="range"
               min="0"
               max="100"
-              defaultValue="50"
+              value={simulationState.windEffect}
+              onChange={(e) => setSimulationState({ ...simulationState, windEffect: Number(e.target.value) })}
               className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
             />
           </div>
@@ -198,7 +202,8 @@ const SimulationControls: React.FC<SimulationControlsProps> = ({
               type="range"
               min="0"
               max="100"
-              defaultValue="30"
+              value={simulationState.terrainInfluence}
+              onChange={(e) => setSimulationState({ ...simulationState, terrainInfluence: Number(e.target.value) })}
               className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
             />
           </div>

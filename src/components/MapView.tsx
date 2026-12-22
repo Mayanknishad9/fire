@@ -15,16 +15,15 @@ const MapView: React.FC<MapViewProps> = ({ simulationState, weatherData, modelCo
   const [activeLayer, setActiveLayer] = useState<'prediction' | 'terrain' | 'weather'>('prediction');
   const [showLegend, setShowLegend] = useState(true);
   const [lastPredictionAccuracy, setLastPredictionAccuracy] = useState<number | null>(null);
-  const [isRegenerating, setIsRegenerating] = useState(false);
+  const [mapVersion, setMapVersion] = useState(0);
 
   const handleRegenerateMap = () => {
-    setIsRegenerating(true);
-    // Force regeneration by changing a key prop
-    setTimeout(() => setIsRegenerating(false), 100);
+    // A new key remounts the map, which generates a new prediction
+    setMapVersion(v => v + 1);
   };
 
   return (
-    <div className="relative h-full bg-gray-100">
+    <div className="relative h-full overflow-hidden bg-gray-100">
       {/* Map Controls */}
       <div className="absolute top-4 right-4 z-10 flex flex-col space-y-2">
         <div className="bg-white rounded-lg shadow-lg p-2">
@@ -114,7 +113,7 @@ const MapView: React.FC<MapViewProps> = ({ simulationState, weatherData, modelCo
               <p className="text-xs text-gray-500">Resolution: {modelConfig.resolution}m</p>
               {lastPredictionAccuracy && (
                 <p className="text-xs text-green-600">
-                  Accuracy: {lastPredictionAccuracy.toFixed(1)}%
+                  Simulated accuracy: {lastPredictionAccuracy.toFixed(1)}%
                 </p>
               )}
             </div>
@@ -124,7 +123,7 @@ const MapView: React.FC<MapViewProps> = ({ simulationState, weatherData, modelCo
 
       {/* Main Map */}
       <FireSpreadMap
-        key={isRegenerating ? Date.now() : 'map'}
+        key={mapVersion}
         simulationState={simulationState}
         weatherData={weatherData}
         modelConfig={modelConfig}

@@ -1,5 +1,15 @@
 import { WeatherData, ModelConfig, FireProbability, TerrainData } from '../types';
 
+// Small seeded PRNG (mulberry32): same seed, same sequence.
+export function seededRandom(seed: number): () => number {
+  return () => {
+    let t = (seed += 0x6d2b79f5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 export class FirePredictionModel {
   private static instance: FirePredictionModel;
   
@@ -127,8 +137,11 @@ export class FirePredictionModel {
     weatherData: WeatherData,
     hours: number,
     width: number,
-    height: number
+    height: number,
+    params = { spreadRate: 1, windEffect: 50, terrainInfluence: 30 }
   ): { x: number; y: number; intensity: number }[] {
+    // Seeded so that hour N+1 extends hour N instead of drawing a new fire
+    const random = seededRandom(1);
     const firePoints: { x: number; y: number; intensity: number; age: number }[] = [];
     const gridSize = 10;
     
@@ -159,10 +172,12 @@ export class FirePredictionModel {
 
             if (newX >= 0 && newX < width && newY >= 0 && newY < height) {
               const spreadProbability = this.calculateSpreadProbability(
-                point, { x: newX, y: newY }, weatherData, dx, dy
+                point, { x: newX, y: newY }, weatherData, dx, dy, params.windEffect / 50
               );
+              const { slope } = this.generateTerrainData(newX, newY, width, height);
+              const terrainFactor = 1 + (params.terrainInfluence / 100) * (slope / 45);
 
-              if (Math.random() < spreadProbability) {
+              if (random() < spreadProbability * params.spreadRate * terrainFactor) {
                 const existingPoint = newFirePoints.find(p => 
                   Math.abs(p.x - newX) < gridSize && Math.abs(p.y - newY) < gridSize
                 );
@@ -199,19 +214,21 @@ export class FirePredictionModel {
     toPoint: { x: number; y: number },
     weather: WeatherData,
     dx: number,
-    dy: number
+    dy: number,
+    windScale: number
   ): number {
     let probability = fromPoint.intensity * 0.3;
 
     // Wind effect
     const windAngleRad = (weather.windDirection * Math.PI) / 180;
-    const windDx = Math.cos(windAngleRad);
-    const windDy = Math.sin(windAngleRad);
+    // Compass bearing on a canvas: 0 = north (up), 90 = east (right)
+    const windDx = Math.sin(windAngleRad);
+    const windDy = -Math.cos(windAngleRad);
     
     const windAlignment = (dx * windDx + dy * windDy) / Math.sqrt(dx * dx + dy * dy);
     const windEffect = (windAlignment + 1) / 2; // Normalize to 0-1
     
-    probability *= (1 + windEffect * weather.windSpeed / 50);
+    probability *= (1 + windEffect * windScale * weather.windSpeed / 50);
 
     // Weather conditions
     probability *= (1 - weather.humidity / 200); // High humidity reduces spread
